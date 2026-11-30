@@ -1,0 +1,5 @@
+# Advent of Code input and copied puzzle examples
+input.txt
+example*.txt
+# Local artifacts
+.aoc/
