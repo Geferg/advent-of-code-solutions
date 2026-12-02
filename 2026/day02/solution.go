@@ -7,6 +7,7 @@ import (
 	"strings"
 	"unicode/utf8"
 	"slices"
+	"cmp"
 )
 
 func check(e error) {
@@ -17,17 +18,17 @@ func check(e error) {
 
 func waypointColorToPosition(color rune) int {
 	switch(string(color)) {
-	case "r":
-		return 0
 	case "o":
-		return 1
+		return 0
 	case "y":
-		return 2
+		return 1
 	case "g":
-		return 3
+		return 2
 	case "b":
-		return 4
+		return 3
 	case "v":
+		return 4
+	case "r":
 		return 5
 	}
 
@@ -50,6 +51,20 @@ func waypointDistance(colorA, colorB rune) int {
 	}
 }
 
+func programDistance(program []string) int {
+	result := 0
+	for i := range len(program) - 1 {
+		colorA, _ := utf8.DecodeRuneInString(program[i])
+		colorB, _ := utf8.DecodeRuneInString(program[i + 1])
+		distance := waypointDistance(colorA, colorB)
+
+		result += distance
+		// fmt.Printf("%s -> %s: %d\n", string(colorA), string(colorB), distance)
+	}
+
+	return result
+}
+
 func main() {
 	// Read input file
 	home, e := os.UserHomeDir()
@@ -67,23 +82,25 @@ func main() {
 	inputRaw, e := os.ReadFile(path)
 	check(e)
 
-	// Get robot program
+	// Get program distance
 	inputClean := strings.TrimSuffix(string(inputRaw), "\n")
 	input := strings.Split(inputClean, "")
 
 	//start at red waypoint
 	input = slices.Insert(input, 0, "r")
 
-	cumulativeDistance := 0
-	for i := range len(input) - 1 {
-		colorA, _ := utf8.DecodeRuneInString(input[i])
-		colorB, _ := utf8.DecodeRuneInString(input[i + 1])
-		distance := waypointDistance(colorA, colorB)
+	fmt.Printf("Total distance: %d\n", programDistance(input))
 
-		cumulativeDistance += distance
-
-		fmt.Printf("%s -> %s: %d\n", string(colorA), string(colorB), distance)
+	// Rearange program for maximum distance
+	distanceCmp := func(a, b string) int {
+		colorA, _ := utf8.DecodeRuneInString(a)
+		colorB, _ := utf8.DecodeRuneInString(b)
+		positionA := waypointColorToPosition(colorA)
+		positionB := waypointColorToPosition(colorB)
+		return cmp.Compare(positionB, positionA)
 	}
 
-	fmt.Printf("Total distance: %d\n", cumulativeDistance)
+	slices.SortFunc(input, distanceCmp)
+	fmt.Printf("Total maximized distance: %d\n", programDistance(input))
+
 }
